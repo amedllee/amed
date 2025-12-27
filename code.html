@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="da">
+
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BeLyt Listening App Prototype</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet" />
+
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    // Using a config that covers all variations from the provided screens.
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          colors: {
+            primary: "#39E079",
+            "primary-dark": "#2cbcd8",
+            secondary: "#638875",
+            "background-light": "#f6f8f7",
+            "background-dark": "#122017",
+            surface: "#ffffff",
+            "surface-dark": "#1a2632",
+            "surface-light": "#ffffff",
+            "text-main": "#0d191b",
+            "text-subtle": "#5d7277",
+            "text-primary": "#1A1F26",
+            "text-secondary": "#6E7C87",
+            "text-muted": "#8A9E93",
+            accent: "#D69E2E",
+            "token-gold": "#D4AF37",
+            success: "#34d399",
+          },
+          fontFamily: {
+            display: "Inter",
+            body: ["Inter", "sans-serif"],
+            // Add other families to be safe
+            inter: ["Inter", "sans-serif"],
+            "plus-jakarta-sans": ["Plus Jakarta Sans", "sans-serif"],
+            manrope: ["Manrope", "sans-serif"],
+          },
+          borderRadius: {
+            DEFAULT: "0.5rem",
+            lg: "1rem",
+            xl: "1.5rem",
+            full: "9999px",
+          },
+          boxShadow: {
+            soft: "0 4px 20px -2px rgba(0, 0, 0, 0.05)",
+            card: "0 2px 10px rgba(0, 0, 0, 0.03)",
+            float: "0 10px 30px -5px rgba(74, 124, 136, 0.15)"
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      min-height: max(884px, 100dvh);
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Inter', 'Plus Jakarta Sans', sans-serif;
+    }
+    .no-scrollbar::-webkit-scrollbar, .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar, .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .material-symbols-outlined.filled { font-variation-settings: 'FILL' 1; }
+    .pb-safe { padding-bottom: env(safe-area-inset-bottom, 20px); }
+  </style>
+
+  <!-- React Libraries -->
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/history@5/umd/history.development.js"></script>
+  <script src="https://unpkg.com/react-router@6.3.0/umd/react-router.development.js"></script>
+  <script src="https://unpkg.com/react-router-dom@6.3.0/umd/react-router-dom.development.js"></script>
+  <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+
+<body class="bg-background-light dark:bg-background-dark">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+    const { createRoot } = ReactDOM;
+    const { MemoryRouter, Routes, Route, Link, useNavigate } = ReactRouterDOM;
+
+    // --- SHARED COMPONENTS ---
+
+    const AppBottomNav = ({ active }) => {
+        const navItems = [
+            { id: 'home', icon: 'home', label: 'Hjem', path: '/' },
+            { id: 'find', icon: 'search', label: 'Find', path: '/listeners' },
+            { id: 'appointments', icon: 'calendar_month', label: 'Aftaler', path: '#' },
+            { id: 'profile', icon: 'person', label: 'Profil', path: '#' }
+        ];
+
+        return (
+            <nav className="absolute bottom-0 w-full bg-surface-light dark:bg-surface-dark border-t border-gray-100 dark:border-gray-800 pt-2 px-6 pb-2 z-50">
+                <div className="flex justify-between items-center h-14">
+                    {navItems.map(item => (
+                        <Link to={item.path} key={item.id} className={`flex flex-col items-center gap-1 w-16 ${active === item.id ? 'text-primary' : 'text-text-subtle dark:text-gray-400'}`}>
+                            <span className={`material-symbols-outlined text-[24px] ${active === item.id ? 'fill-1' : ''}`}>{item.icon}</span>
+                            <span className="text-[10px] font-medium">{item.label}</span>
+                        </Link>
+                    ))}
+                </div>
+            </nav>
+        );
+    };
+    
+    // --- SCREEN COMPONENTS ---
+
+    // ID: 37b9391a27d44057b46dae7b3d0fc86b
+    const HomePage = () => {
+        const navigate = useNavigate();
+        return (
+            <div className="relative flex h-full min-h-screen w-full flex-col overflow-x-hidden max-w-md mx-auto bg-background-light dark:bg-background-dark shadow-2xl">
+                <header className="flex items-center justify-between pt-12 pb-4 px-6 sticky top-0 z-30 bg-background-light/95 dark:bg-background-dark/95 backdrop-blur-md">
+                    <div className="flex items-center gap-3">
+                        <div className="bg-white rounded-xl p-2 shadow-sm border border-gray-100 flex items-center justify-center w-11 h-11">
+                            <span className="material-symbols-outlined text-primary text-3xl">graphic_eq</span>
+                        </div>
+                        <h1 className="text-2xl font-bold tracking-tight text-text-primary dark:text-white leading-none">BeLyt</h1>
+                    </div>
+                    <div className="flex items-center gap-4">
+                        <div className="flex items-center gap-1.5 bg-white dark:bg-gray-800 px-3 py-1.5 rounded-full shadow-sm border border-gray-100 dark:border-gray-700">
+                            <span className="material-symbols-outlined text-token-gold text-[20px] font-bold">attach_money</span>
+                            <span className="text-sm font-bold text-text-primary dark:text-white">240</span>
+                        </div>
+                        <button className="relative w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+                            <span className="material-symbols-outlined text-text-primary dark:text-white">notifications</span>
+                        </button>
+                    </div>
+                </header>
+                <main className="flex-1 flex flex-col px-6 pb-28 space-y-8 pt-2">
+                    <div className="grid grid-cols-2 gap-4">
+                        <Link to="/listeners" className="flex flex-col items-start justify-between p-5 h-44 rounded-3xl bg-surface-light dark:bg-[#1A2633] shadow-card hover:shadow-soft transition-all border border-transparent hover:border-primary/20 group active:scale-[0.98]">
+                            <div className="w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-900/20 flex items-center justify-center group-hover:bg-primary group-hover:text-white transition-colors duration-300">
+                                <span className="material-symbols-outlined text-primary group-hover:text-white text-2xl transition-colors">hearing</span>
+                            </div>
+                            <div className="text-left w-full">
+                                <h2 className="text-lg font-bold text-text-primary dark:text-white leading-tight mb-1">Amatør Lytter</h2>
+                                <p className="text-xs text-text-secondary dark:text-gray-400">Find en amatør lytter nu</p>
+                            </div>
+                        </Link>
+                        <button className="flex flex-col items-start justify-between p-5 h-44 rounded-3xl bg-surface-light dark:bg-[#1A2633] shadow-card hover:shadow-soft transition-all border border-transparent hover:border-primary/20 group active:scale-[0.98]">
+                            <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-900/20 flex items-center justify-center group-hover:bg-indigo-600 group-hover:text-white transition-colors duration-300">
+                                <span className="material-symbols-outlined text-indigo-600 group-hover:text-white text-2xl transition-colors">menu_book</span>
+                            </div>
+                            <div className="text-left w-full">
+                                <h2 className="text-lg font-bold text-text-primary dark:text-white leading-tight mb-1">Professionel</h2>
+                                <p className="text-xs text-text-secondary dark:text-gray-400">Søg professionel hjælp</p>
+                            </div>
+                        </button>
+                    </div>
+                    <div className="relative group">
+                        <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                            <span className="material-symbols-outlined text-text-secondary/50">search</span>
+                        </div>
+                        <input className="block w-full pl-11 pr-4 py-4 bg-surface-light dark:bg-[#1A2633] border-none rounded-2xl text-sm shadow-sm ring-1 ring-gray-100 dark:ring-gray-800 focus:ring-2 focus:ring-primary/20 focus:shadow-md transition-all placeholder:text-text-secondary/50" placeholder="Søg efter lyttere, emner eller rådgivere..." type="text"/>
+                    </div>
+                    <section>
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="text-lg font-bold text-text-primary dark:text-white">Ugens Populære Lytter</h3>
+                        </div>
+                        <div className="bg-surface-light dark:bg-[#1A2633] rounded-3xl p-5 shadow-soft border border-gray-50 dark:border-gray-800 relative overflow-hidden">
+                            <div className="absolute -top-10 -right-10 w-40 h-40 bg-primary/5 rounded-full blur-3xl"></div>
+                            <div className="flex items-start gap-4 mb-4 relative z-10">
+                                <div className="relative shrink-0">
+                                    <div className="w-16 h-16 rounded-2xl overflow-hidden shadow-sm">
+                                        <img alt="Profilbillede af Sarah" className="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDJKb437iEHHegvomTiId9XunzIYfJbrJrKkCbnYKoWN-slVKPQLRSQOI_u9fHNIFkL9QrTD7dZGRhd1zbuznhkChkHHpiNmMgPk9jxij3-_ig_DU3MAxkT5m-tPI1-FXlGvQsp-EjZPNz-Lw40mSy5-RN2lCcQyTIGxq-HO0if01WdV5bQV023q9cEYNjIw08r-08ebFHa6VOX2DJ1cdMvHAayPEpO543RHAZanJaGyXWAQCebahtF9MHBAT3ZTJlRZwCdiK50mZen"/>
+                                    </div>
+                                    <span className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-500 border-2 border-white dark:border-[#1A2633] rounded-full"></span>
+                                </div>
+                                <div className="flex-1 min-w-0 pt-0.5">
+                                    <div className="flex justify-between items-start">
+                                        <div>
+                                            <h4 className="font-bold text-lg text-text-primary dark:text-white leading-tight">Sarah Jensen</h4>
+                                            <p className="text-sm font-medium text-text-secondary/90 tracking-wide mt-1">Empatisk Lytter • Certificeret</p>
+                                        </div>
+                                        <div className="flex items-center gap-1 bg-yellow-50 dark:bg-yellow-900/10 px-2 py-1 rounded-lg">
+                                            <span className="material-symbols-outlined text-yellow-500 text-sm fill-1">star</span>
+                                            <span className="text-xs font-bold text-text-primary dark:text-white">4.9</span>
+                                        </div>
+                                    </div>
+                                    <div className="flex items-center gap-3 mt-3 text-text-secondary">
+                                        <span className="material-symbols-outlined text-[18px]" title="Video">videocam</span>
+                                        <span className="material-symbols-outlined text-[18px]" title="Lyd">call</span>
+                                        <span className="material-symbols-outlined text-[18px]" title="Chat">chat_bubble</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="flex items-center justify-between pt-4 border-t border-gray-100 dark:border-gray-800 relative z-10">
+                                <div className="flex flex-col">
+                                    <span className="text-[10px] text-text-secondary uppercase tracking-wider font-semibold">Pris</span>
+                                    <div className="flex items-center gap-0.5 text-primary">
+                                        <span className="material-symbols-outlined text-sm font-bold">attach_money</span>
+                                        <span className="text-sm font-bold">50 / 15 min</span>
+                                    </div>
+                                </div>
+                                <Link to="/start-conversation/sofie" className="bg-primary hover:bg-primary-dark text-white text-sm font-semibold py-2.5 px-6 rounded-xl shadow-lg shadow-primary/25 transition-all active:scale-95">
+                                    Start Samtale
+                                </Link>
+                            </div>
+                        </div>
+                    </section>
+                    <section>
+                        <div className="flex items-center justify-between mb-4">
+                            <h3 className="text-lg font-bold text-text-primary dark:text-white">Anbefalede Lyttere & Rådgivere</h3>
+                            <Link to="/listeners" className="text-sm font-medium text-primary hover:text-primary-dark transition-colors">Se alle</Link>
+                        </div>
+                        <div className="space-y-4">
+                            <div className="group flex flex-col p-4 rounded-3xl bg-surface-light dark:bg-[#1A2633] shadow-card hover:shadow-soft transition-all border border-transparent hover:border-primary/10">
+                                <div className="flex items-center gap-4 mb-3">
+                                    <div className="relative shrink-0">
+                                        <div className="w-14 h-14 rounded-full overflow-hidden bg-gray-100">
+                                            <img alt="Profilbillede af Mikkel" className="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDLa0PDKw-hgp2r7-6bna5K6filI0qeJeq6nQKUkVRhkNeTudLmKNVZJZqG-GpP5BIr0_0mjWK6a14aGm5qHZXz_Rc_X9QrFoT1rOAqvuSB2yU0fHhDupI6OTRiSqsL78ASzNtUDKchBz-kcEZWCvL8Ea_YaUCO87nH3mNj7Txi8b_qj0_vLVLJa08NTbV1rhzmlZuSzo0UQpUwpZZILo6YQWmSaKKjJarHR0_ABvx50sAuecRj6N9MVIcuuGCPp9qhsh3ZW1uwoIl9"/>
+                                        </div>
+                                        <span className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-gray-300 border-2 border-white dark:border-[#1A2633] rounded-full"></span>
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <div className="flex justify-between items-start">
+                                            <div>
+                                                <h4 className="font-bold text-text-primary dark:text-white truncate">Mikkel Nielsen</h4>
+                                                <p className="text-xs text-text-secondary truncate">Karriererådgiver • Mentor</p>
+                                            </div>
+                                            <div className="flex items-center gap-1">
+                                                <span className="material-symbols-outlined text-yellow-500 text-sm fill-1">star</span>
+                                                <span className="text-xs font-bold text-text-primary dark:text-white">4.8</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="flex items-center justify-between pl-[72px]">
+                                    <div className="flex items-center gap-3 text-text-secondary/60">
+                                        <span className="material-symbols-outlined text-[18px]">videocam</span>
+                                        <span className="material-symbols-outlined text-[18px]">calendar_month</span>
+                                    </div>
+                                    <div className="flex items-center gap-0.5 text-xs font-semibold text-primary bg-primary/5 px-3 py-1.5 rounded-lg">
+                                        <span className="material-symbols-outlined text-[14px]">attach_money</span>
+                                        <span>75 / 15 min</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="group flex flex-col p-4 rounded-3xl bg-surface-light dark:bg-[#1A2633] shadow-card hover:shadow-soft transition-all border border-transparent hover:border-primary/10">
+                                <div className="flex items-center gap-4 mb-3">
+                                    <div className="relative shrink-0">
+                                        <div className="w-14 h-14 rounded-full overflow-hidden bg-gray-100">
+                                            <img alt="Profilbillede af Camilla" className="w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCpklAxxuSC6rsVO8nkxGRP17t-Pb31RxGb7yK9V_RGiFgo5GlwaLrIz-1l_2_I2Kh_-KGYfbOGiq0Ga4qpxyKfEOGg_cLNarIlP7pZNhJsIlevl-q-a1AGZhzJlLmzpbjp79MtKT3dvg11B8fRtAwWhY6yEKKI7yhC5XvWR-tAsybTxQDHkd07Zjx7w5u_7UITjUMHoEIjwuyNeUNtoEq6-Jy6Pe_zg9iNF1sSg7CLwKUAkfIVKomcENf-GI1ieN0Mo48m7X0pX4Gs"/>
+                                        </div>
+                                        <span className="absolute bottom-0 right-0 w-3.5 h-3.5 bg-green-500 border-2 border-white dark:border-[#1A2633] rounded-full"></span>
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <div className="flex justify-between items-start">
+                                            <div>
+                                                <h4 className="font-bold text-text-primary dark:text-white truncate">Camilla Berg</h4>
+                                                <p className="text-xs text-text-secondary truncate">Psykolog • Stress Coach</p>
+                                            </div>
+                                            <div className="flex items-center gap-1">
+                                                <span className="material-symbols-outlined text-yellow-500 text-sm fill-1">star</span>
+                                                <span className="text-xs font-bold text-text-primary dark:text-white">5.0</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="flex items-center justify-between pl-[72px]">
+                                    <div className="flex items-center gap-3 text-text-secondary/60">
+                                        <span className="material-symbols-outlined text-[18px]">videocam</span>
+                                        <span className="material-symbols-outlined text-[18px]">call</span>
+                                        <span className="material-symbols-outlined text-[18px]">chat</span>
+                                    </div>
+                                    <div className="flex items-center gap-0.5 text-xs font-semibold text-primary bg-primary/5 px-3 py-1.5 rounded-lg">
+                                        <span className="material-symbols-outlined text-[14px]">attach_money</span>
+                                        <span>80 / 15 min</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                </main>
+                <nav className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-surface-light/95 dark:bg-[#101922]/95 backdrop-blur-xl border-t border-gray-100 dark:border-gray-800 px-6 py-2 pb-6 z-40 shadow-[0_-5px_20px_-5px_rgba(0,0,0,0.05)]">
+                    <div className="flex justify-between items-end">
+                        <Link to="/" className="flex flex-col items-center gap-1.5 text-primary w-14 group">
+                            <span className="material-symbols-outlined text-[26px] group-hover:scale-110 transition-transform">explore</span>
+                            <span className="text-[10px] font-semibold">Udforsk</span>
+                        </Link>
+                        <button className="flex flex-col items-center gap-1.5 text-text-secondary hover:text-text-primary w-14 transition-colors group">
+                            <span className="material-symbols-outlined text-[26px] group-hover:scale-110 transition-transform">forum</span>
+                            <span className="text-[10px] font-medium">Samtaler</span>
+                        </button>
+                        <button className="flex flex-col items-center gap-1.5 text-text-secondary hover:text-primary w-14 transition-colors group">
+                            <div className="relative">
+                                <span className="material-symbols-outlined text-[32px] text-primary group-hover:scale-110 transition-transform drop-shadow-md">psychology</span>
+                                <span className="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full animate-pulse"></span>
+                            </div>
+                            <span className="text-[10px] font-bold text-primary">Memo</span>
+                        </button>
+                        <button className="flex flex-col items-center gap-1.5 text-text-secondary hover:text-text-primary w-14 transition-colors group">
+                            <span className="material-symbols-outlined text-[26px] group-hover:scale-110 transition-transform">bolt</span>
+                            <span className="text-[10px] font-medium">Match</span>
+                        </button>
+                        <button className="flex flex-col items-center gap-1.5 text-text-secondary hover:text-text-primary w-14 transition-colors group">
+                            <span className="material-symbols-outlined text-[26px] group-hover:scale-110 transition-transform">person</span>
+                            <span className="text-[10px] font-medium">Profil</span>
+                        </button>
+                    </div>
+                </nav>
+            </div>
+        );
+    };
+
+    // ID: d6edca9204984ca19225c2abf280dcfa
+    const ListenersPage = () => {
+        const navigate = useNavigate();
+        const listeners = [
+            {
+                name: "Freja Andersen",
+                title: "Empatisk lytter",
+                rating: 4.9,
+                tokens: 50,
+                online: true,
+                methods: ["video", "mic", "chat_bubble"],
+                img: "https://lh3.googleusercontent.com/aida-public/AB6AXuDEIzBn3W8mDPWg6zLw3EKMpvtTgI6HSKpdZV5YwpHHYfIoyLyLQgdGKDA2LM9wPnxERy802qyEGviE_r6-aWudFoA4pGbBurTH3waLpaKmc2IUI1fuIWkjjSY1eul0m6DiKJGw0MljmPsVvVxEhElGmrz4W3yHN2oojxmgzXPERqmrQyhnlCupTWw-iOb7gfuE-NvhVMU5AHvwinN0LKLvD7Vgt_1H4nrTyaAPMsECRPh-QX5hIJ_hqBoiR_gQbUmW1zQIFxmafic6",
+                profileLink: "/profile/freja"
+            },
+            {
+                name: "Mads Jensen",
+                title: "Livsmentor",
+                rating: 4.7,
+                tokens: 40,
+                online: false,
+                methods: ["mic", "mail"],
+                img: "https://lh3.googleusercontent.com/aida-public/AB6AXuA8IrBcV1EZaAuv6Yfu8Oj9Y7VNBzOeMEm3k2dk70bQ2s_pORPGzVqWbkPCdFYhhQvmUT_1za9WCIeKdxHOAiAhCwTUkRrrHRP0sT3syIE8LsYlxRiyhbL3CS-Ab2UCAwbnv__3dv7uryTAtFRUtBWoCt7GWmpL3ZmyeHllOn_qsZbG31jEoMtSxI2jHzXAGnUnl12ZodFw4bZu7W-e_QpBRG_mD9ZP0GVWd6YUhQI49c_sg7snfaSRh3SmnvDpELv9yOeQ-VeucTId",
+                profileLink: "/profile/mads"
+            },
+            {
+                name: "Sofia Nielsen",
+                title: "Stressrådgiver",
+                rating: 5.0,
+                tokens: 60,
+                online: true,
+                methods: ["videocam", "mic"],
+                img: "https://lh3.googleusercontent.com/aida-public/AB6AXuAiM6BOShvzycrMAUlU8U_Y0nkLZOcGHclMsSvOCFJfrewdsANTp_rshLLLxlzX3tgzB1Z9--Ls-P67TQv01rly8YikeYKTqzwS8YVJNPzVWyG6lrq2niNAttchy4yCrRG-YTk_eSo78SgDhJqoOX90tyAN7rodRb8N01uj3Vv2XeQgAck_qadozj8JuGVLk6yB9dw9USifJ2MGX2IeRIMOBo7Octh7z1k6DgXMgUc0YWjO5NsD8wklkGpd9nHOcQ-nbfJnPun7P7ae",
+                profileLink: "/profile/sofie"
+            },
+            {
+                name: "Thomas Berg",
+                title: "Relationship Coach",
+                rating: 4.8,
+                tokens: 55,
+                online: true,
+                methods: ["videocam", "chat_bubble"],
+                img: "https://lh3.googleusercontent.com/aida-public/AB6AXuD2RDSQDCVv6kkPvtpXb4FxgWkbhAsAdnNYjdXt88iOYrY2EhFqFse1bxV1ntJ97f3wHlkwGWpgP_cgvh-pKBh6My-i3XEJSx8d9uf_nKVUTfYD0GM7psXbH2aqSiqBwaLoa9BoHyUGWnW70xAtJmGQv8TMfcsK2SG7oIk_oH2ZL7Yo6kS9p3IQAiguKliKfqsA2r59V6HpSUtAkwUUAIUtYhoPIcyPdKzoYzWEWNhA9a10TUGkHVwxg-ZDCc3Z6NsKTl7RiHECqDcH",
+                profileLink: "#"
+            },
+        ];
+
+        return (
+            <div className="relative flex h-full min-h-screen w-full flex-col pb-[90px]">
+                <header className="sticky top-0 z-20 bg-background-light/95 dark:bg-background-dark/95 backdrop-blur-xl px-4 pt-6 pb-2 transition-colors duration-200 border-b border-transparent dark:border-gray-800">
+                    <div className="relative flex items-center justify-between mb-4">
+                        <button onClick={() => navigate(-1)} className="absolute left-0 group flex items-center justify-center p-2 -ml-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-all active:scale-95 z-10">
+                            <span className="material-symbols-outlined text-text-main dark:text-white" style={{ fontSize: '24px' }}>arrow_back</span>
+                        </button>
+                        <div className="w-full flex justify-center">
+                            <h1 className="text-xl font-medium tracking-tight text-text-main dark:text-white">Amatør Lyttere</h1>
+                        </div>
+                        <div className="absolute right-0 flex items-center gap-1 px-2.5 py-1 rounded-full bg-white dark:bg-surface-dark border border-gray-100 dark:border-gray-700 text-[10px] font-bold text-text-secondary z-10 shadow-sm active:scale-95 transition-transform cursor-pointer">
+                            <span className="text-text-main dark:text-white">DA</span>
+                            <span className="text-gray-300 dark:text-gray-600">/</span>
+                            <span className="text-gray-400 dark:text-gray-500">EN</span>
+                        </div>
+                    </div>
+                    <div className="relative w-full mb-4">
+                        <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
+                            <span className="material-symbols-outlined text-gray-400" style={{ fontSize: '20px' }}>search</span>
+                        </div>
+                        <input className="block w-full rounded-2xl border-none bg-white dark:bg-surface-dark py-3.5 pl-11 pr-4 text-sm text-text-main dark:text-white placeholder-gray-400 shadow-sm ring-1 ring-gray-100 dark:ring-gray-800 focus:ring-2 focus:ring-primary/20 focus:bg-white transition-all" placeholder="Find en lytter..." type="text" />
+                    </div>
+                    <div className="flex gap-2.5 overflow-x-auto pb-2 no-scrollbar -mx-4 px-4">
+                        <button className="flex shrink-0 items-center justify-center gap-x-2 rounded-full bg-text-main dark:bg-white text-white dark:text-text-main px-4 py-2 transition-transform active:scale-95 shadow-md">
+                            <p className="text-xs font-medium whitespace-nowrap">Alle</p>
+                        </button>
+                        <button className="flex shrink-0 items-center justify-center gap-x-2 rounded-full bg-white dark:bg-surface-dark border border-gray-100 dark:border-gray-700 text-text-main dark:text-gray-200 px-4 py-2 shadow-sm active:bg-gray-50 dark:active:bg-gray-700 transition-all">
+                            <span className="relative flex h-2 w-2">
+                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                                <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+                            </span>
+                            <p className="text-xs font-medium whitespace-nowrap">Online nu</p>
+                        </button>
+                        <button className="flex shrink-0 items-center justify-center gap-x-2 rounded-full bg-white dark:bg-surface-dark border border-gray-100 dark:border-gray-700 text-text-main dark:text-gray-200 px-4 py-2 shadow-sm active:bg-gray-50 dark:active:bg-gray-700 transition-all">
+                            <p className="text-xs font-medium whitespace-nowrap">Nyeste</p>
+                        </button>
+                        <button className="flex shrink-0 items-center justify-center gap-x-2 rounded-full bg-white dark:bg-surface-dark border border-gray-100 dark:border-gray-700 text-text-main dark:text-gray-200 px-4 py-2 shadow-sm active:bg-gray-50 dark:active:bg-gray-700 transition-all">
+                            <span className="material-symbols-outlined text-accent" style={{ fontSize: '14px', fontVariationSettings: "'FILL' 1" }}>star</span>
+                            <p className="text-xs font-medium whitespace-nowrap">Bedst vurderede</p>
+                        </button>
+                    </div>
+                </header>
+                <main className="flex flex-col gap-4 px-4 pt-2">
+                    {listeners.map((listener, index) => (
+                        <Link to={listener.profileLink} key={index} className="group relative flex flex-col gap-3 rounded-2xl bg-white dark:bg-surface-dark p-4 shadow-card hover:shadow-float transition-all duration-300 active:scale-[0.99] block">
+                           <div className="flex gap-4 items-start">
+                               <div className="relative shrink-0">
+                                   <div className={`h-14 w-14 overflow-hidden rounded-full ring-2 ring-white dark:ring-gray-700 shadow-sm ${!listener.online ? 'grayscale opacity-90' : ''}`}>
+                                       <img alt={listener.name} className="h-full w-full object-cover" src={listener.img} />
+                                   </div>
+                                   <div className="absolute bottom-0 right-0 h-3.5 w-3.5 rounded-full bg-white dark:bg-surface-dark flex items-center justify-center">
+                                       <div className={`h-2 w-2 rounded-full ${listener.online ? 'bg-green-500' : 'bg-gray-400'}`}></div>
+                                   </div>
+                               </div>
+                               <div className="flex flex-1 flex-col min-w-0 pt-0.5">
+                                   <div className="flex items-start justify-between">
+                                       <div>
+                                           <h3 className="text-base font-semibold text-text-main dark:text-white truncate leading-tight">{listener.name}</h3>
+                                           <p className="text-xs text-primary dark:text-primary-light font-medium mt-0.5">{listener.title}</p>
+                                       </div>
+                                       <div className="flex items-center gap-2">
+                                           <div className="flex items-center gap-1 bg-gray-50 dark:bg-gray-700/50 px-1.5 py-0.5 rounded-md">
+                                               <span className="material-symbols-outlined text-accent" style={{ fontSize: '14px', fontVariationSettings: "'FILL' 1" }}>star</span>
+                                               <span className="text-xs font-semibold text-text-main dark:text-gray-200">{listener.rating}</span>
+                                           </div>
+                                           <div className="relative z-10 p-1 -m-1 text-gray-300 hover:text-red-400 transition-colors cursor-pointer" role="button">
+                                               <span className="material-symbols-outlined" style={{ fontSize: '20px' }}>favorite</span>
+                                           </div>
+                                       </div>
+                                   </div>
+                               </div>
+                           </div>
+                           <div className="flex items-center justify-between pt-2 border-t border-gray-50 dark:border-gray-800 mt-1">
+                               <div className="flex items-center gap-3">
+                                   <span className={`text-[10px] font-semibold uppercase tracking-wide ${listener.online ? 'text-green-600 dark:text-green-400' : 'text-gray-400 dark:text-gray-500'}`}>{listener.online ? 'Online' : 'Offline'}</span>
+                                   <div className="w-px h-3 bg-gray-200 dark:bg-gray-700"></div>
+                                   <div className="flex items-center gap-2 text-text-secondary dark:text-gray-400">
+                                       {listener.methods.map(method => (
+                                           <span key={method} className={`material-symbols-outlined ${listener.online ? 'text-primary' : 'text-gray-300 dark:text-gray-600'}`} style={{ fontSize: '18px' }}>{method}</span>
+                                       ))}
+                                   </div>
+                               </div>
+                               <div className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full ${listener.online ? 'bg-primary/10 dark:bg-primary/20' : 'bg-gray-50 dark:bg-gray-800'}`}>
+                                   <span className={`material-symbols-outlined text-sm ${listener.online ? 'text-primary' : 'text-gray-400'}`} style={{ fontVariationSettings: "'FILL' 1" }}>deployed_code</span>
+                                   <p className={`text-xs font-bold ${listener.online ? 'text-primary dark:text-primary-light' : 'text-gray-600 dark:text-gray-400'}`}>{listener.tokens} Tokens <span className="font-normal opacity-80">/ 15 min</span></p>
+                               </div>
+                           </div>
+                       </Link>
+                    ))}
+                </main>
+                <nav className="fixed bottom-0 left-0 right-0 z-30 flex items-center justify-around bg-white/95 dark:bg-surface-dark/95 backdrop-blur-md pb-safe border-t border-gray-100 dark:border-gray-800 safe-area-bottom shadow-[0_-4px_20px_-2px_rgba(0,0,0,0.03)] h-[84px] px-2">
+                    <button className="group flex flex-1 flex-col items-center justify-center gap-1 p-2 h-full text-text-secondary hover:text-primary dark:hover:text-white transition-all active:scale-95">
+                        <span className="material-symbols-outlined group-hover:-translate-y-0.5 transition-transform duration-300" style={{ fontSize: '24px' }}>explore</span>
+                        <span className="text-[10px] font-medium tracking-wide">Udforsk</span>
+                    </button>
+                    <button className="group flex flex-1 flex-col items-center justify-center gap-1 p-2 h-full text-text-secondary hover:text-primary dark:hover:text-white transition-all active:scale-95">
+                        <span className="material-symbols-outlined group-hover:-translate-y-0.5 transition-transform duration-300" style={{ fontSize: '24px' }}>chat_bubble_outline</span>
+                        <span className="text-[10px] font-medium tracking-wide">Samtaler</span>
+                    </button>
+                    <button className="group flex flex-col items-center justify-start gap-1 p-2 -mt-8 active:scale-95 transition-transform h-full">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary-dark text-white shadow-lg shadow-primary/25 group-hover:shadow-primary/40 group-hover:-translate-y-1 transition-all duration-300 ring-4 ring-white dark:ring-surface-dark">
+                            <span className="material-symbols-outlined" style={{ fontSize: '24px' }}>psychology</span>
+                        </div>
+                        <span className="text-[10px] font-bold tracking-wide text-primary mt-1">Memo</span>
+                    </button>
+                    <button className="group flex flex-1 flex-col items-center justify-center gap-1 p-2 h-full text-text-secondary hover:text-primary dark:hover:text-white transition-all active:scale-95">
+                        <span className="material-symbols-outlined group-hover:-translate-y-0.5 transition-transform duration-300" style={{ fontSize: '24px' }}>bolt</span>
+                        <span className="text-[10px] font-medium tracking-wide">Hurtig Match</span>
+                    </button>
+                    <button className="group flex flex-1 flex-col items-center justify-center gap-1 p-2 h-full text-text-secondary hover:text-primary dark:hover:text-white transition-all active:scale-95">
+                        <span className="material-symbols-outlined group-hover:-translate-y-0.5 transition-transform duration-300" style={{ fontSize: '24px' }}>person</span>
+                        <span className="text-[10px] font-medium tracking-wide">Profil</span>
+                    </button>
+                </nav>
+            </div>
+        );
+    };
+    
+    // ID: cd90013a5d6e44d29fa207bcad4b5b94, f7427486c485484bbbf6d0740c56f7e6, 744e39a974d5413ca97b4f8df73b29a8, f090b5e5f75f4aea94c936ae9bc0779c
+    const ProfilePage = () => {
+        // This is a generic profile page that can be adapted. Here using Mads Hansen's data.
+        const navigate = useNavigate();
+        return (
+            <div className="relative flex h-full min-h-screen w-full flex-col max-w-md mx-auto bg-background-light dark:bg-background-dark overflow-hidden shadow-2xl">
+                <header className="sticky top-0 z-30 flex items-center bg-background-light/95 dark:bg-background-dark/95 backdrop-blur-sm p-4 pb-2 justify-between border-b border-gray-100 dark:border-gray-800">
+                    <button onClick={() => navigate(-1)} className="text-text-main dark:text-white flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-gray-100 dark:hover:bg-surface-dark transition-colors">
+                        <span className="material-symbols-outlined text-[24px]">arrow_back_ios_new</span>
+                    </button>
+                    <h2 className="text-text-main dark:text-white text-lg font-bold leading-tight tracking-[-0.015em] flex-1 text-center pr-10">Mads Hansen</h2>
+                </header>
+                <main className="flex-1 overflow-y-auto pb-28 hide-scrollbar">
+                    <section className="flex flex-col items-center pt-6 pb-4 px-4">
+                        <div className="relative group cursor-pointer">
+                            <div className="bg-center bg-no-repeat bg-cover rounded-full h-32 w-32 shadow-card ring-4 ring-white dark:ring-surface-dark" data-alt="Portrait of a friendly middle-aged man with glasses smiling" style={{ backgroundImage: `url("https://lh3.googleusercontent.com/aida-public/AB6AXuCQLjfj3cB8KXQbc8qHhgYsf-44igjZnAUJEBcJVqju6d2fBORXpolJYqk29-edmdFw_U6_rWDE4O5D8-66kCV8z9qQLL1jQttG9I37xTXUCJP1jyDfRmNocSEsQdGwubfVZVm4TXD3trTfxcPd29fnbz2jf_Ir7v3JmGtWOhJCV1oAoufIc6vwNZTu2NNY5TcfZkWKzrM_J2G1wX0y_l9bkeIx_mgo3-bIyuZU4arlHgMTFtuB7_CacyS7yYDszKCeMylILMzG5Xzf")` }}>
+                            </div>
+                            <div className="absolute bottom-1 right-1 h-5 w-5 bg-green-500 rounded-full border-2 border-white dark:border-background-dark flex items-center justify-center" title="Online nu">
+                                <div className="h-1.5 w-1.5 bg-white rounded-full opacity-60"></div>
+                            </div>
+                        </div>
+                        <div className="mt-4 flex flex-col items-center">
+                            <h1 className="text-2xl font-bold text-text-main dark:text-white tracking-tight">Mads Hansen</h1>
+                            <p className="text-primary font-medium text-sm mt-1">Erfaren Lytter</p>
+                            <div className="flex items-center gap-1.5 mt-2 bg-surface-light dark:bg-surface-dark px-3 py-1.5 rounded-full shadow-sm">
+                                <span className="material-symbols-outlined text-yellow-400 text-[18px] fill-1">star</span>
+                                <span className="text-sm font-bold text-text-main dark:text-white">4.5</span>
+                                <span className="text-xs text-text-subtle dark:text-gray-400">(120 anmeldelser)</span>
+                            </div>
+                        </div>
+                    </section>
+                    <section className="px-6 py-2">
+                        <div className="flex justify-between items-center bg-surface-light dark:bg-surface-dark rounded-2xl p-4 shadow-card">
+                            <div className="flex flex-col items-center gap-1 group cursor-pointer">
+                                <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+                                    <span className="material-symbols-outlined text-[24px]">call</span>
+                                </div>
+                                <span className="text-[11px] font-semibold text-text-subtle dark:text-gray-400">Lyd</span>
+                            </div>
+                            <div className="w-px h-8 bg-gray-100 dark:bg-gray-700"></div>
+                            <div className="flex flex-col items-center gap-1 group cursor-pointer">
+                                <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+                                    <span className="material-symbols-outlined text-[24px]">videocam</span>
+                                </div>
+                                <span className="text-[11px] font-semibold text-text-subtle dark:text-gray-400">Video</span>
+                            </div>
+                            <div className="w-px h-8 bg-gray-100 dark:bg-gray-700"></div>
+                            <div className="flex flex-col items-center gap-1 group cursor-pointer">
+                                <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-colors">
+                                    <span className="material-symbols-outlined text-[24px]">chat_bubble</span>
+                                </div>
+                                <span className="text-[11px] font-semibold text-text-subtle dark:text-gray-400">Chat</span>
+                            </div>
+                        </div>
+                    </section>
+                    <section className="px-6 pt-4 pb-2">
+                        <div className="bg-primary/5 dark:bg-surface-dark border border-primary/20 rounded-xl p-3 text-center">
+                            <h2 className="text-text-main dark:text-white text-lg font-bold tracking-tight">55 Tokens / 15 min</h2>
+                        </div>
+                    </section>
+                    <section className="px-6 py-4">
+                        <h3 className="text-text-main dark:text-white text-lg font-bold leading-tight mb-3 flex items-center gap-2">
+                            <span className="material-symbols-outlined text-primary text-[20px]">person</span>
+                            Om mig
+                        </h3>
+                        <p className="text-text-subtle dark:text-gray-300 text-sm leading-relaxed">
+                            Jeg har mange års erfaring med at lytte og give støtte til folk i alle aldre. Min tilgang er rolig og dømmende-fri, hvor vi sammen finder klarhed. Jeg tror på, at en god samtale kan lette selv de tungeste tanker.
+                        </p>
+                    </section>
+                    <section className="px-6 py-2">
+                        <h3 className="text-text-main dark:text-white text-lg font-bold leading-tight mb-3 flex items-center gap-2">
+                            <span className="material-symbols-outlined text-primary text-[20px]">psychology</span>
+                            Ekspertiseområder
+                        </h3>
+                        <div className="flex flex-wrap gap-2">
+                            <span className="px-3 py-1.5 rounded-lg bg-surface-light dark:bg-surface-dark border border-gray-100 dark:border-gray-700 text-xs font-medium text-text-subtle dark:text-gray-300 shadow-sm">Arbejdspres</span>
+                            <span className="px-3 py-1.5 rounded-lg bg-surface-light dark:bg-surface-dark border border-gray-100 dark:border-gray-700 text-xs font-medium text-text-subtle dark:text-gray-300 shadow-sm">Familierelationer</span>
+                            <span className="px-3 py-1.5 rounded-lg bg-surface-light dark:bg-surface-dark border border-gray-100 dark:border-gray-700 text-xs font-medium text-text-subtle dark:text-gray-300 shadow-sm">Personlig udvikling</span>
+                            <span className="px-3 py-1.5 rounded-lg bg-surface-light dark:bg-surface-dark border border-gray-100 dark:border-gray-700 text-xs font-medium text-text-subtle dark:text-gray-300 shadow-sm">Stress</span>
+                        </div>
+                    </section>
+                    <section className="px-6 py-4 mb-4">
+                        <div className="flex justify-between items-end mb-3">
+                            <h3 className="text-text-main dark:text-white text-lg font-bold leading-tight flex items-center gap-2">
+                                <span className="material-symbols-outlined text-primary text-[20px]">reviews</span>
+                                Brugeranmeldelser
+                            </h3>
+                            <a className="text-primary text-xs font-bold hover:underline" href="#">Se alle</a>
+                        </div>
+                        <div className="bg-surface-light dark:bg-surface-dark p-4 rounded-xl shadow-card border border-gray-50 dark:border-gray-800">
+                            <div className="flex justify-between items-start mb-2">
+                                <div className="flex items-center gap-2">
+                                    <div className="h-8 w-8 rounded-full bg-gray-200 dark:bg-gray-700 bg-center bg-cover" style={{ backgroundImage: "url('https://lh3.googleusercontent.com/aida-public/AB6AXuBnNUQTCAq7GZ0DImvGQDwzSKuaG0Lhlr8U34PIRR7VKVSyExwPmSFxpTPnzf4LH2-UcYRSIRkDp0UNNPeFjsCpefutu4ZJWSeT3fdtIM3rjl-XSlLR-znq9d0OuBmn3nHN6Z0hSr9FUo98R6k0p1-j3mgPaKs9kZwpU1IGRMHJ1KC3kPppgUaF9FgN9J7She8Ew0SeWyUNyHdQs_YnveCkjTS8KFlMh9rFmPuA8Dlxg4tjqZplUdHFwOQzHpSZAewkKwi8D1kr1e3H')" }}></div>
+                                    <span className="text-xs font-bold text-text-main dark:text-white">Sofie L.</span>
+                                </div>
+                                <div className="flex text-yellow-400">
+                                    <span className="material-symbols-outlined text-[14px] fill-1">star</span>
+                                    <span className="material-symbols-outlined text-[14px] fill-1">star</span>
+                                    <span className="material-symbols-outlined text-[14px] fill-1">star</span>
+                                    <span className="material-symbols-outlined text-[14px] fill-1">star</span>
+                                    <span className="material-symbols-outlined text-[14px] fill-1">star</span>
+                                </div>
+                            </div>
+                            <p className="text-xs text-text-subtle dark:text-gray-400 italic">"Mads er utrolig god til at lytte. Jeg følte mig meget bedre tilpas efter bare 15 minutter. Kan varmt anbefales!"</p>
+                        </div>
+                    </section>
+                </main>
+                <div className="fixed bottom-[72px] left-0 right-0 max-w-md mx-auto px-4 pb-4 pt-2 bg-gradient-to-t from-background-light via-background-light to-transparent dark:from-background-dark dark:via-background-dark pointer-events-none flex justify-center items-end">
+                    <div className="w-full flex gap-3 pointer-events-auto">
+                        <Link to="/start-conversation/mads" className="flex-1 bg-primary hover:bg-primary-dark text-white font-bold h-14 rounded-2xl shadow-soft flex items-center justify-center gap-2 transition-all active:scale-95">
+                            <span className="material-symbols-outlined">chat_bubble_outline</span>
+                            Start Samtale
+                        </Link>
+                        <button className="h-14 w-14 bg-surface-light dark:bg-surface-dark border border-gray-100 dark:border-gray-700 rounded-2xl flex items-center justify-center text-gray-400 hover:text-red-500 transition-colors shadow-card active:scale-95">
+                            <span className="material-symbols-outlined text-[24px]">favorite</span>
+                        </button>
+                    </div>
+                </div>
+                <AppBottomNav active="find" />
+            </div>
+        );
+    };
+
+    const listenersData = {
+        'sofie': {
+            name: "Sofie Jensen",
+            title: "Empatisk Lytter",
+            rating: 4.9,
+            sessions: 124,
+            tokens: 50,
+            img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCM3q9xYByVSQ5SyJfuDXPHaBDxSbG_n0_kWYnaDihxLIhH7DAJurOta8d-Zs3NVYalBP6jKcf2kAnM38kmWaS_a1kUsTABIMt_7PrSu35kg2GXZsKFPpImBKKxDPkV8S9uDQd4sNVMWGROLfKY-4FWCWiC4UqCQdqGDGbofvFm2BC_VK8kkNYgnqFhDzgc8Ae1KV7fuD-YKR2mn2wafbvb2VtCUy6VEETITstPE6X85pu9D5HapHuGNKsXoEOIAzmPl53JPka30Biq"
+        },
+        'mads': {
+            name: "Mads Hansen",
+            title: "Erfaren Rådgiver",
+            rating: 4.8,
+            sessions: 98,
+            tokens: 55,
+            img: "https://lh3.googleusercontent.com/aida-public/AB6AXuCM3q9xYByVSQ5SyJfuDXPHaBDxSbG_n0_kWYnaDihxLIhH7DAJurOta8d-Zs3NVYalBP6jKcf2kAnM38kmWaS_a1kUsTABIMt_7PrSu35kg2GXZsKFPpImBKKxDPkV8S9uDQd4sNVMWGROLfKY-4FWCWiC4UqCQdqGDGbofvFm2BC_VK8kkNYgnqFhDzgc8Ae1KV7fuD-YKR2mn2wafbvb2VtCUy6VEETITstPE6X85pu9D5HapHuGNKsXoEOIAzmPl53JPka30Biq"
+        },
+        'emma': {
+            name: "Emma Pedersen",
+            title: "Empatisk Lytter",
+            rating: 4.9,
+            sessions: 124,
+            tokens: 45,
+            img: "https://lh3.googleusercontent.com/aida-public/AB6AXuAArhLCoeLb6NE9obJGiUuM7nsBfkfZRmvqlxBRjE1MN4-PSdEjlkJ9mko8Djl1HiaB-hSR_1XOu_8_Q_2MR2-Efk8SxvLI5DZH-7_Jbewa7xTHKUGEKs9uHH0TtcROTj-Wc7B8lxufLx01UIZxAAWhZuXmqHx1DlF_IWCz-7r-3ORv4Y0ZezYHse44y2Vrg2B83ngNvqA1X2_FMG1o0Q_M3vq-piWGbQQhEKaFpYDnIGWtQbQ5TT9-6B-gFUdtpBOAHO5_MLBpAv-j"
+        }
+    }
+    
+    // ID: a9aab80fd72a417d8c3efdb9636bff9f, 5754753ac36f4848bc9ec6fda616e3c5, 17edcbcfa3774f5faf42f7183e6c4cd1, 4ca94110a18641bc886b50d98eba71db
+    const StartConversationPage = () => {
+        const navigate = useNavigate();
+        const { id } = ReactRouterDOM.useParams();
+        const listener = listenersData[id] || listenersData.sofie;
+
+        return (
+            <div className="relative flex h-full min-h-screen w-full flex-col overflow-x-hidden">
+                <div className="flex items-center p-4 pb-2 justify-between sticky top-0 z-10 bg-background-light/90 dark:bg-background-dark/90 backdrop-blur-sm">
+                    <button onClick={() => navigate(-1)} className="text-[#111813] dark:text-white flex size-10 shrink-0 items-center justify-center rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors">
+                        <span className="material-symbols-outlined" style={{ fontSize: '24px' }}>arrow_back</span>
+                    </button>
+                    <h2 className="text-[#111813] dark:text-white text-lg font-bold leading-tight tracking-[-0.015em] flex-1 text-center pr-10">
+                        Start Samtale
+                    </h2>
+                </div>
+                <div className="flex flex-col flex-1 px-5 pt-4 pb-8 gap-6 max-w-md mx-auto w-full">
+                    <div className="flex flex-col items-center bg-white dark:bg-[#1a2e22] rounded-3xl p-6 shadow-[0_2px_12px_rgba(0,0,0,0.04)] dark:shadow-none border border-transparent dark:border-white/5">
+                        <div className="relative mb-4">
+                            <div className="bg-center bg-no-repeat aspect-square bg-cover rounded-full h-24 w-24 border-4 border-[#f0f4f2] dark:border-[#2a4032]" style={{ backgroundImage: `url("${listener.img}")` }}>
+                            </div>
+                            <div className="absolute bottom-0 right-0 bg-primary text-[#102216] rounded-full p-1 border-2 border-white dark:border-[#1a2e22] flex items-center justify-center">
+                                <span className="material-symbols-outlined" style={{ fontSize: '16px', fontVariationSettings: "'FILL' 1" }}>verified</span>
+                            </div>
+                        </div>
+                        <h3 className="text-xl font-bold text-[#111813] dark:text-white mb-1 text-center">{listener.name}</h3>
+                        <div className="flex items-center gap-2 mb-1">
+                            <span className="px-3 py-1 bg-[#e8f5e9] dark:bg-[#2e4a38] text-[#1a5e3a] dark:text-[#8bc34a] text-xs font-semibold rounded-full uppercase tracking-wide">
+                                {listener.title}
+                            </span>
+                        </div>
+                        <div className="flex items-center gap-1 mt-1 text-sm text-[#61896f] dark:text-gray-400">
+                            <span className="material-symbols-outlined" style={{ fontSize: '16px', color: '#fbbf24', fontVariationSettings: "'FILL' 1" }}>star</span>
+                            <span className="font-medium text-[#111813] dark:text-gray-200">{listener.rating}</span>
+                            <span>({listener.sessions} sessioner)</span>
+                        </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                        <div className="flex flex-col items-center justify-center gap-2 bg-white dark:bg-[#1a2e22] p-5 rounded-2xl shadow-sm border border-[#eef2f0] dark:border-white/5">
+                            <div className="h-10 w-10 rounded-full bg-[#e3fcf0] dark:bg-[#1e3b2b] flex items-center justify-center text-[#136c36] dark:text-primary">
+                                <span className="material-symbols-outlined">schedule</span>
+                            </div>
+                            <div className="text-center">
+                                <p className="text-[#61896f] dark:text-gray-400 text-xs font-medium uppercase tracking-wide mb-0.5">Varighed</p>
+                                <p className="text-[#111813] dark:text-white text-base font-bold">15 minutter</p>
+                            </div>
+                        </div>
+                        <div className="flex flex-col items-center justify-center gap-2 bg-white dark:bg-[#1a2e22] p-5 rounded-2xl shadow-sm border border-[#eef2f0] dark:border-white/5">
+                            <div className="h-10 w-10 rounded-full bg-[#e3fcf0] dark:bg-[#1e3b2b] flex items-center justify-center text-[#136c36] dark:text-primary">
+                                <span className="material-symbols-outlined">token</span>
+                            </div>
+                            <div className="text-center">
+                                <p className="text-[#61896f] dark:text-gray-400 text-xs font-medium uppercase tracking-wide mb-0.5">Pris</p>
+                                <p className="text-[#111813] dark:text-white text-base font-bold">{listener.tokens} Tokens</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="flex flex-col gap-3">
+                        <label className="text-[#111813] dark:text-white text-sm font-semibold pl-1">Vælg kommunikationsform</label>
+                        <div className="flex p-1 bg-[#e8edeb] dark:bg-[#1a2e22] rounded-xl relative">
+                            <label className="flex-1 cursor-pointer">
+                                <input className="peer sr-only" name="comm_method" type="radio" value="video"/>
+                                <div className="flex flex-col items-center justify-center py-3 rounded-lg transition-all duration-200 peer-checked:bg-white dark:peer-checked:bg-[#2a4032] peer-checked:shadow-sm peer-checked:text-[#111813] dark:peer-checked:text-white text-[#61896f] dark:text-gray-400 hover:text-[#111813] dark:hover:text-gray-200">
+                                    <span className="material-symbols-outlined mb-1 text-xl">videocam</span>
+                                    <span className="text-xs font-medium">Video</span>
+                                </div>
+                            </label>
+                            <label className="flex-1 cursor-pointer">
+                                <input defaultChecked className="peer sr-only" name="comm_method" type="radio" value="audio"/>
+                                <div className="flex flex-col items-center justify-center py-3 rounded-lg transition-all duration-200 peer-checked:bg-white dark:peer-checked:bg-[#2a4032] peer-checked:shadow-sm peer-checked:text-[#111813] dark:peer-checked:text-white text-[#61896f] dark:text-gray-400 hover:text-[#111813] dark:hover:text-gray-200">
+                                    <span className="material-symbols-outlined mb-1 text-xl">mic</span>
+                                    <span className="text-xs font-medium">Lyd</span>
+                                </div>
+                            </label>
+                            <label className="flex-1 cursor-pointer">
+                                <input className="peer sr-only" name="comm_method" type="radio" value="chat"/>
+                                <div className="flex flex-col items-center justify-center py-3 rounded-lg transition-all duration-200 peer-checked:bg-white dark:peer-checked:bg-[#2a4032] peer-checked:shadow-sm peer-checked:text-[#111813] dark:peer-checked:text-white text-[#61896f] dark:text-gray-400 hover:text-[#111813] dark:hover:text-gray-200">
+                                    <span className="material-symbols-outlined mb-1 text-xl">chat_bubble</span>
+                                    <span className="text-xs font-medium">Chat</span>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                    <div className="py-2 px-1">
+                        <p className="text-[#111813] dark:text-gray-300 text-sm font-normal leading-relaxed text-center">
+                            Bekræft at du vil starte en samtale med <span className="font-bold">{listener.name}</span>? <br/>
+                            <span className="text-[#61896f] dark:text-gray-400">Tokens trækkes fra din saldo ved start.</span>
+                        </p>
+                        <div className="mt-3 flex justify-center items-center gap-2 text-xs text-[#61896f] dark:text-gray-500 bg-[#f0f4f2] dark:bg-[#1a2e22] py-1.5 px-3 rounded-full w-fit mx-auto">
+                            <span className="material-symbols-outlined text-sm">account_balance_wallet</span>
+                            <span>Din saldo: 120 Tokens</span>
+                        </div>
+                    </div>
+                    <div className="flex-1"></div>
+                    <div className="flex flex-col gap-3 mt-4">
+                        <Link to="/conversation" className="flex items-center justify-center w-full bg-primary hover:bg-[#0fd650] text-[#102216] h-14 rounded-2xl font-bold text-base transition-transform active:scale-[0.98] shadow-[0_4px_14px_rgba(19,236,91,0.3)]">
+                            Bekræft &amp; Start Samtale
+                        </Link>
+                        <button onClick={() => navigate(-1)} className="flex items-center justify-center w-full bg-transparent hover:bg-gray-100 dark:hover:bg-white/5 text-[#61896f] dark:text-gray-400 h-12 rounded-2xl font-semibold text-sm transition-colors">
+                            Annuller
+                        </button>
+                    </div>
+                </div>
+            </div>
+        );
+    };
+    
+    // ID: 69ab943a6f7b4007bc8cfe534f5d7213 & 5b5e9664041247cca6569a2c40973ea2
+    const ConversationPage = () => {
+        const navigate = useNavigate();
+        const [mode, setMode] = useState('Video');
+        
+        return (
+            <div className="bg-background-light dark:bg-background-dark text-[#111518] dark:text-white font-body overflow-hidden h-screen w-full flex flex-col max-w-md mx-auto">
+                <header className="flex items-center justify-between px-4 py-3 bg-surface dark:bg-surface-dark shadow-sm z-20 shrink-0">
+                    <div className="flex items-center gap-3">
+                        <button onClick={() => navigate(-1)} className="flex items-center justify-center text-[#617689] dark:text-gray-400">
+                            <span className="material-symbols-outlined text-2xl">chevron_left</span>
+                        </button>
+                        <div className="relative">
+                            <div className="bg-center bg-no-repeat bg-cover rounded-full size-10 border-2 border-white dark:border-gray-700 shadow-sm" style={{ backgroundImage: `url("https://lh3.googleusercontent.com/aida-public/AB6AXuBqZNyBRc_x3lu3wjNeAUKzMWEgWTtq4EGfe4Firnvwm1MGJwBQxk-leN4O1L8hvyU8PYFcJSmwgEsczBHUWeHNvykyZf3OaRdB3OEcLH-Co7AK8rQVTls15PuPUI7gu33qfPyZOlLdDzgvRL0v72KanvDqCZsyCOagtVqwD4P1b6b1gnkLvhKIFw_oj6UjcB2G3SvJoawbgW7mSTWMdFE7OJDnJWDaYL_dWlwx8IjATUaKvX_mN56ZTpfRlq9SU1pTDFKFik2f1crT")` }}>
+                            </div>
+                            <div className="absolute bottom-0 right-0 size-3 bg-green-500 rounded-full border-2 border-white dark:border-gray-800"></div>
+                        </div>
+                        <div className="flex flex-col">
+                            <h2 className="text-[#111518] dark:text-white text-base font-bold leading-tight">Sofie Jensen</h2>
+                            <span className="text-[#617689] text-xs font-medium">Online rådgiver</span>
+                        </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5 px-3 py-1.5 bg-red-50 dark:bg-red-900/20 rounded-full">
+                            <span className="material-symbols-outlined text-red-500 text-[16px]">timer</span>
+                            <span className="text-red-600 dark:text-red-400 text-xs font-bold tabular-nums">14:35</span>
+                        </div>
+                    </div>
+                </header>
+                
+                <div className="px-4 py-3 bg-background-light dark:bg-background-dark shrink-0 z-10">
+                    <div className="flex h-10 w-full items-center justify-center rounded-xl bg-[#eff1f3] dark:bg-[#1e2a36] p-1">
+                        {['Video', 'Lyd', 'Chat'].map(tab => (
+                            <label key={tab} className={`flex cursor-pointer h-full flex-1 items-center justify-center overflow-hidden rounded-lg transition-all duration-200 ${mode === tab ? 'bg-white dark:bg-surface-dark shadow-sm text-primary' : 'text-[#617689]'}`}>
+                                <span className="text-sm font-semibold truncate">{tab}</span>
+                                <input checked={mode === tab} onChange={() => setMode(tab)} className="invisible w-0 fixed" name="mode" type="radio" value={tab}/>
+                            </label>
+                        ))}
+                    </div>
+                </div>
+
+                <main className="flex-1 overflow-y-auto flex flex-col px-4 pb-4 gap-4 no-scrollbar">
+                    {mode !== 'Chat' && (
+                        <div className="relative w-full aspect-[4/3] shrink-0 rounded-2xl overflow-hidden shadow-soft group">
+                            <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: `url("https://lh3.googleusercontent.com/aida-public/AB6AXuD4aXAnLAWugd4jOIy9FPtfmd4NyXwyWHFLbqn-7d8MLpiR8NBHKVLaDG5R7-RiB6uAHT_a2l6aeKRpz99I23EBx2ilGVgwRLsFQDj5bn92fBR5duAqJsc-Y-3zWNrwf2ZYCD5rElnQHKB_QZtsrCelDJty_Gmez3Rpxwxtd14FnreKRX9LLyg9cVhEFVQ-72sYUoJ9TG3D6oeLNuPKviIn4jqGf5TubXkirNbF8vCobYghYrqNauw6nvuaX3_5j25dWN9SMu3W3uZ3")` }}>
+                                <div className="absolute inset-0 bg-gradient-to-b from-black/10 via-transparent to-black/40"></div>
+                            </div>
+                            <div className="absolute top-3 right-3 w-24 h-32 bg-black/20 backdrop-blur-md rounded-xl overflow-hidden border border-white/20 shadow-lg">
+                                <div className="w-full h-full bg-cover bg-center" style={{ backgroundImage: `url("https://lh3.googleusercontent.com/aida-public/AB6AXuCuE5Dau2HqXj0hefw8xM1arpjXbAD4_fOGn02OvsoWH3s0CWRg676213_WuLgLTzWDjYNaeoylAsmQndxagiibFG1f9Lo8vhVU1RKq4FbshCGmdci_omEjUFjra50vN8Be5xuQSytR-dIuVimAPCsffpXzDnGlQlvSnV1WhmLO5qwRcAwjjiUv0cyQnZxsl7k528Zxdw9Fu2cyJoYGeTU1i27JVHxnpWtPhO8BBc2krEpsGxEC5OBjOWfWbPs6YNGwcUfqoU-iDKzV")` }}>
+                                </div>
+                            </div>
+                            <div className="absolute bottom-4 left-0 right-0 flex items-center justify-center gap-6">
+                                <button className="flex items-center justify-center rounded-full size-11 bg-white/20 backdrop-blur-md text-white hover:bg-white/30 transition-colors border border-white/10">
+                                    <span className="material-symbols-outlined text-[22px]">mic</span>
+                                </button>
+                                <button onClick={() => navigate('/')} className="flex items-center justify-center rounded-full size-14 bg-red-500 text-white shadow-lg hover:bg-red-600 transition-colors">
+                                    <span className="material-symbols-outlined text-[28px] fill">call_end</span>
+                                </button>
+                                <button className="flex items-center justify-center rounded-full size-11 bg-white/20 backdrop-blur-md text-white hover:bg-white/30 transition-colors border border-white/10">
+                                    <span className="material-symbols-outlined text-[22px]">cameraswitch</span>
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                    
+                    <div className="flex flex-col gap-4 mt-2">
+                        <div className="flex justify-center my-2">
+                            <span className="bg-[#eff1f3] dark:bg-gray-800 text-[#617689] text-xs px-3 py-1 rounded-full font-medium">I dag 14:30</span>
+                        </div>
+                        <div className="flex justify-center text-center px-8">
+                            <p className="text-[#9aaebf] text-xs italic">
+                                Du er nu forbundet med Sofie. Samtalen er krypteret og sikker.
+                            </p>
+                        </div>
+                        <div className="flex flex-col items-start gap-1 max-w-[85%]">
+                            <div className="flex items-end gap-2">
+                                <div className="bg-center bg-no-repeat bg-cover rounded-full size-6 shrink-0" style={{ backgroundImage: `url("https://lh3.googleusercontent.com/aida-public/AB6AXuA8xr_-27M2OBpZAI3VQ6Ky0R6ohJn3IztCskdgjgi5SfeSHiCrCLm5gPoZBML9cOAf5m-HXiYoDT49p7yhbjHu4zJBdhUw0XbBsAVQ5iDyR2OWl9P3RhzifTU9HdKsPJ9XuyBpxtNNzfkN6GmhG-0s8wjiVfRMTKExDnWjfMVD_aUOXGPPeUtmvTjSlkxbqjV1w-UhpfYCaTrKRIOCZMv9XTCkla5xtte-Qm7iCgIdGDlqs0ngr2qsxxfrC2dr8TgIdl191OeqTCYL")` }}></div>
+                                <div className="bg-white dark:bg-surface-dark border border-gray-100 dark:border-gray-700 p-3 rounded-2xl rounded-bl-sm shadow-sm">
+                                    <p className="text-[#111518] dark:text-gray-200 text-sm leading-relaxed">
+                                        Hej! Jeg er klar til at lytte. Hvad har du på hjertet i dag? 🌿
+                                    </p>
+                                </div>
+                            </div>
+                            <span className="text-[#9aaebf] text-[10px] ml-10">14:31</span>
+                        </div>
+                        <div className="flex flex-col items-end gap-1 max-w-[85%] self-end">
+                            <div className="bg-primary p-3 rounded-2xl rounded-br-sm shadow-sm text-white">
+                                <p className="text-sm leading-relaxed">
+                                    Hej Sofie. Det har været en rigtig lang og stressende uge på arbejdet, og jeg har svært ved at finde ro.
+                                </p>
+                            </div>
+                            <div className="flex items-center gap-1">
+                                <span className="text-[#9aaebf] text-[10px]">14:33</span>
+                                <span className="material-symbols-outlined text-[10px] text-primary">done_all</span>
+                            </div>
+                        </div>
+                        <div className="flex flex-col items-start gap-1 max-w-[85%]">
+                            <div className="flex items-end gap-2">
+                                <div className="bg-center bg-no-repeat bg-cover rounded-full size-6 shrink-0" style={{ backgroundImage: `url("https://lh3.googleusercontent.com/aida-public/AB6AXuAt2DA0uiXN9okdC1ofx7JlUhbRnyJMw2TnQszjAsudxmENU8mo6MfatCB7y5wzEov7RO2tpbsdcwDEq1NG3sY5iudvixZtUKbxOuJj5w43-tdFnZttjVQ2ZFWBw9A0huyKdshBxjT3umIKu8lXgSWDbkLCTINmPgOzp39MFd4ITlWjHfHGJlM_hTMyXMqLXNZp1HwiMb9ZFgM6cRS8TcSo7JTn3hoIzVSEDe7BeuhUOyxs4ZQPMe5e9g6s3AyUHK_7oh99pxMJGCVh")` }}></div>
+                                <div className="bg-white dark:bg-surface-dark border border-gray-100 dark:border-gray-700 px-4 py-3 rounded-2xl rounded-bl-sm shadow-sm">
+                                    <div className="flex gap-1">
+                                        <div className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></div>
+                                        <div className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></div>
+                                        <div className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="h-2"></div>
+                </main>
+                <div className="bg-white dark:bg-surface-dark border-t border-gray-100 dark:border-gray-800 p-3 pb-6 shrink-0 z-20">
+                    <div className="flex items-end gap-2">
+                        <button className="flex items-center justify-center size-10 rounded-full text-[#617689] hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors shrink-0">
+                            <span className="material-symbols-outlined text-[24px]">add_circle</span>
+                        </button>
+                        <div className="relative flex-1 bg-[#f0f2f4] dark:bg-[#101922] rounded-2xl flex items-center min-h-[44px]">
+                            <textarea className="w-full bg-transparent border-none text-sm text-[#111518] dark:text-white placeholder-[#9aaebf] focus:ring-0 px-4 py-3 resize-none max-h-24 no-scrollbar" placeholder="Skriv en besked..." rows="1"></textarea>
+                            <button className="p-2 mr-1 text-[#617689] hover:text-gray-600 dark:hover:text-gray-300">
+                                <span className="material-symbols-outlined text-[20px]">sentiment_satisfied</span>
+                            </button>
+                        </div>
+                        <button className="flex items-center justify-center size-10 rounded-full bg-primary text-white shadow-md shadow-blue-200 dark:shadow-none hover:bg-blue-500 transition-colors shrink-0">
+                            <span className="material-symbols-outlined text-[20px] ml-0.5">send</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        );
+    };
+
+    const App = () => {
+      // Logic to toggle dark mode
+      useEffect(() => {
+        const html = document.documentElement;
+        // Set a default theme, e.g., light
+        html.className = ""; // Or "dark"
+      }, []);
+
+      return (
+        <MemoryRouter>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/listeners" element={<ListenersPage />} />
+            <Route path="/profile/:id" element={<ProfilePage />} />
+            <Route path="/start-conversation/:id" element={<StartConversationPage />} />
+            <Route path="/conversation" element={<ConversationPage />} />
+          </Routes>
+        </MemoryRouter>
+      );
+    };
+
+    const container = document.getElementById('root');
+    const root = createRoot(container);
+    root.render(<App />);
+  </script>
+</body>
+
+</html>
